@@ -107,7 +107,8 @@ async function loadCameraView(slug) {
     <section class="panel">
       <h2>Check in</h2>
       <p style="font-family:var(--font-ui); font-size:12px; color:var(--ink-soft); margin-top:-6px;">
-        Found this camera or just used it? Let us know how many frames are left.
+        Found this camera or just used it? Tell us how many frames are left —
+        and share photos or a video if you've got them.
       </p>
       <label>Frames remaining</label>
       <input type="number" id="ci-frames" min="0" max="${cam.total_frames}" value="${latestFramesRemaining}">
@@ -115,18 +116,11 @@ async function loadCameraView(slug) {
       <input type="text" id="ci-name" placeholder="first name or handle">
       <label>Note (optional)</label>
       <textarea id="ci-note" placeholder="where'd you find it? what happened?"></textarea>
+      <label>Photos or videos (optional, up to 5)</label>
+      <input type="file" id="ci-files" accept="image/*,video/*" multiple>
+      <div id="ci-files-hint" class="status-msg"></div>
       <button onclick="submitCheckin('${cam.id}', ${cam.total_frames})">Submit check-in</button>
       <div id="ci-status" class="status-msg"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Upload a photo or video</h2>
-      <p style="font-family:var(--font-ui); font-size:12px; color:var(--ink-soft); margin-top:-6px;">
-        Share a picture or clip of you with the camera.
-      </p>
-      <input type="file" id="upload-file" accept="image/*,video/*">
-      <button onclick="submitUpload('${cam.id}')">Upload</button>
-      <div id="upload-status" class="status-msg"></div>
     </section>
 
     <section class="panel">
@@ -175,10 +169,30 @@ function renderMediaThumb(m) {
   return `<img src="${m.file_url}" loading="lazy">`;
 }
 
+const MAX_FILES = 5;
+
+// live guard: warn if they pick more than 5 files, don't let them submit that way
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.id === 'ci-files') {
+    const hint = document.getElementById('ci-files-hint');
+    if (e.target.files.length > MAX_FILES) {
+      hint.textContent = `Max ${MAX_FILES} files — only the first ${MAX_FILES} will be uploaded.`;
+      hint.className = 'status-msg err';
+    } else if (e.target.files.length > 0) {
+      hint.textContent = `${e.target.files.length} file${e.target.files.length===1?'':'s'} selected.`;
+      hint.className = 'status-msg ok';
+    } else {
+      hint.textContent = '';
+    }
+  }
+});
+
 async function submitCheckin(cameraId, totalFrames) {
   const frames = parseInt(document.getElementById('ci-frames').value, 10);
   const name = document.getElementById('ci-name').value.trim();
   const note = document.getElementById('ci-note').value.trim();
+  const fileInput = document.getElementById('ci-files');
+  const files = Array.from(fileInput.files).slice(0, MAX_FILES);
   const statusEl = document.getElementById('ci-status');
 
   if (isNaN(frames) || frames < 0 || frames > totalFrames) {
@@ -187,15 +201,15 @@ async function submitCheckin(cameraId, totalFrames) {
     return;
   }
 
-  statusEl.textContent = 'submitting...';
+  statusEl.textContent = 'submitting check-in...';
   statusEl.className = 'status-msg';
 
-  const { error } = await sb.from('checkins').insert({
+  const { data: checkin, error } = await sb.from('checkins').insert({
     camera_id: cameraId,
     frames_remaining: frames,
     note: note,
     finder_name: name
-  });
+  }).select().single();
 
   if (error) {
     statusEl.textContent = 'Something went wrong — try again.';
@@ -204,55 +218,45 @@ async function submitCheckin(cameraId, totalFrames) {
     return;
   }
 
-  statusEl.textContent = 'Check-in saved. Thank you!';
-  statusEl.className = 'status-msg ok';
-  setTimeout(() => location.reload(), 900);
-}
-
-async function submitUpload(cameraId) {
-  const fileInput = document.getElementById('upload-file');
-  const statusEl = document.getElementById('upload-status');
-  const file = fileInput.files[0];
-
-  if (!file) {
-    statusEl.textContent = 'Choose a photo or video first.';
-    statusEl.className = 'status-msg err';
+  // check-in is saved regardless of what happens with uploads below
+  if (files.length === 0) {
+    statusEl.textContent = 'Check-in saved. Thank you!';
+    statusEl.className = 'status-msg ok';
+    setTimeout(() => location.reload(), 900);
     return;
   }
 
-  statusEl.textContent = 'uploading...';
-  statusEl.className = 'status-msg';
+  let uploaded = 0;
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    statusEl.textContent = `uploading ${i + 1} of ${files.length}...`;
 
-  const ext = file.name.split('.').pop();
-  const path = `${cameraId}/${Date.now()}.${ext}`;
+    const ext = file.name.split('.').pop();
+    const path = `${cameraId}/${Date.now()}-${i}.${ext}`;
 
-  const { error: uploadError } = await sb.storage.from('camera-media').upload(path, file);
-  if (uploadError) {
-    statusEl.textContent = 'Upload failed — try again.';
-    statusEl.className = 'status-msg err';
-    console.error(uploadError);
-    return;
+    const { error: uploadError } = await sb.storage.from('camera-media').upload(path, file);
+    if (uploadError) { console.error(uploadError); continue; }
+
+    const { data: urlData } = sb.storage.from('camera-media').getPublicUrl(path);
+    const mediaType = file.type.startsWith('video') ? 'video' : 'image';
+
+    const { error: insertError } = await sb.from('media').insert({
+      camera_id: cameraId,
+      checkin_id: checkin.id,
+      file_url: urlData.publicUrl,
+      media_type: mediaType
+    });
+    if (!insertError) uploaded++;
   }
 
-  const { data: urlData } = sb.storage.from('camera-media').getPublicUrl(path);
-  const mediaType = file.type.startsWith('video') ? 'video' : 'image';
-
-  const { error: insertError } = await sb.from('media').insert({
-    camera_id: cameraId,
-    file_url: urlData.publicUrl,
-    media_type: mediaType
-  });
-
-  if (insertError) {
-    statusEl.textContent = 'Saved file but couldn\'t record it — try again.';
-    statusEl.className = 'status-msg err';
-    console.error(insertError);
-    return;
+  if (uploaded === files.length) {
+    statusEl.textContent = 'Check-in saved. Thank you!';
+    statusEl.className = 'status-msg ok';
+  } else {
+    statusEl.textContent = `Check-in saved. ${uploaded} of ${files.length} files uploaded.`;
+    statusEl.className = 'status-msg ok';
   }
-
-  statusEl.textContent = 'Uploaded. Thank you!';
-  statusEl.className = 'status-msg ok';
-  setTimeout(() => location.reload(), 900);
+  setTimeout(() => location.reload(), 1000);
 }
 
 function formatDate(iso) {
