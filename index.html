@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wandering Cameras — LA</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html" class="brand">wandering cameras</a>
+  <span class="brand-sub">found a camera? scan its tag</span>
+</div>
+
+<div id="map-view">
+  <div id="map"></div>
+</div>
+
+<div id="camera-view" class="wrap" style="display:none;"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+
+const params = new URLSearchParams(window.location.search);
+const camSlug = params.get('cam');
+
+if (camSlug) {
+  document.getElementById('map-view').style.display = 'none';
+  document.getElementById('camera-view').style.display = 'block';
+  loadCameraView(camSlug);
+} else {
+  loadMapView();
+}
+
+async function loadMapView() {
+  const map = L.map('map').setView(window.MAP_CENTER, window.MAP_ZOOM);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(map);
+
+  const { data: cameras, error } = await sb.from('cameras').select('*');
+  if (error) { console.error(error); return; }
+
+  cameras.forEach(cam => {
+    const recentlyUpdated = (Date.now() - new Date(cam.location_updated_at).getTime()) < 1000*60*60*36;
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="tag-marker ${recentlyUpdated ? 'found-recent' : ''}">${escapeHtml(cam.name)}</div>`,
+      iconSize: null,
+      iconAnchor: [0, 15]
+    });
+    const marker = L.marker([cam.lat, cam.lng], { icon }).addTo(map);
+    marker.on('click', () => { window.location.href = `index.html?cam=${cam.slug}`; });
+    marker.bindPopup(`<b>${escapeHtml(cam.name)}</b><br>${escapeHtml(cam.location_label || '')}<br><a href="index.html?cam=${cam.slug}">view camera →</a>`);
+  });
+}
+
+async function loadCameraView(slug) {
+  const view = document.getElementById('camera-view');
+  view.innerHTML = `<p class="qr-note">loading camera...</p>`;
+
+  const { data: cam, error } = await sb.from('cameras').select('*').eq('slug', slug).single();
+  if (error || !cam) {
+    view.innerHTML = `<a href="index.html" class="back-link">← back to map</a><p>Camera not found.</p>`;
+    return;
+  }
+
+  const { data: checkins } = await sb
+    .from('checkins')
+    .select('*')
+    .eq('camera_id', cam.id)
+    .order('created_at', { ascending: false });
+
+  const { data: media } = await sb
+    .from('media')
+    .select('*')
+    .eq('camera_id', cam.id)
+    .order('created_at', { ascending: false });
+
+  const latestFramesRemaining = checkins && checkins.length ? checkins[0].frames_remaining : cam.total_frames;
+  const pctUsed = Math.round(((cam.total_frames - latestFramesRemaining) / cam.total_frames) * 100);
+
+  view.innerHTML = `
+    <a href="index.html" class="back-link">← back to map</a>
+    <h1 class="camera-title">${escapeHtml(cam.name)}</h1>
+    <div class="location-stamp">last spotted: ${escapeHtml(cam.location_label || 'unknown')}</div>
+
+    <div class="story">${escapeHtml(cam.story || 'This camera doesn\'t have a story yet — maybe you\'re about to help write it.')}</div>
+
+    <div class="counter-block">
+      <div class="dial"><div class="dial-face">
+        <div class="n">${latestFramesRemaining}</div>
+        <div class="lbl">frames left</div>
+      </div></div>
+      <div class="counter-text">
+        <b>${pctUsed}%</b> of the roll used<br>
+        ${checkins ? checkins.length : 0} check-in${checkins && checkins.length===1?'':'s'} so far
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>Check in</h2>
+      <p style="font-family:var(--font-ui); font-size:12px; color:var(--ink-soft); margin-top:-6px;">
+        Found this camera or just used it? Let us know how many frames are left.
+      </p>
+      <label>Frames remaining</label>
+      <input type="number" id="ci-frames" min="0" max="${cam.total_frames}" value="${latestFramesRemaining}">
+      <label>Your name (optional)</label>
+      <input type="text" id="ci-name" placeholder="first name or handle">
+      <label>Note (optional)</label>
+      <textarea id="ci-note" placeholder="where'd you find it? what happened?"></textarea>
+      <button onclick="submitCheckin('${cam.id}', ${cam.total_frames})">Submit check-in</button>
+      <div id="ci-status" class="status-msg"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Upload a photo or video</h2>
+      <p style="font-family:var(--font-ui); font-size:12px; color:var(--ink-soft); margin-top:-6px;">
+        Share a picture or clip of you with the camera.
+      </p>
+      <input type="file" id="upload-file" accept="image/*,video/*">
+      <button onclick="submitUpload('${cam.id}')">Upload</button>
+      <div id="upload-status" class="status-msg"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Trail</h2>
+      <div id="trail">${renderTrail(checkins || [], media || [])}</div>
+    </section>
+
+    <p class="qr-note">wandering cameras · los angeles</p>
+  `;
+}
+
+function renderTrail(checkins, media) {
+  if (!checkins.length && !media.length) {
+    return `<p style="font-family:var(--font-ui); font-size:12px; color:var(--ink-soft);">No check-ins yet. Be the first.</p>`;
+  }
+  // merge checkins and unattached media into one timeline, newest first
+  const items = [];
+  checkins.forEach(c => items.push({ type: 'checkin', date: c.created_at, data: c }));
+  media.filter(m => !m.checkin_id).forEach(m => items.push({ type: 'media', date: m.created_at, data: m }));
+  items.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+  return items.map(item => {
+    if (item.type === 'checkin') {
+      const c = item.data;
+      const attachedMedia = media.filter(m => m.checkin_id === c.id);
+      return `
+        <div class="trail-item">
+          <div class="trail-meta">${formatDate(c.created_at)} · ${c.frames_remaining} frames left${c.finder_name ? ' · ' + escapeHtml(c.finder_name) : ''}</div>
+          ${c.note ? `<div>${escapeHtml(c.note)}</div>` : ''}
+          ${attachedMedia.length ? `<div class="trail-media">${attachedMedia.map(renderMediaThumb).join('')}</div>` : ''}
+        </div>`;
+    } else {
+      return `
+        <div class="trail-item">
+          <div class="trail-meta">${formatDate(item.date)}</div>
+          <div class="trail-media">${renderMediaThumb(item.data)}</div>
+        </div>`;
+    }
+  }).join('');
+}
+
+function renderMediaThumb(m) {
+  if (m.media_type === 'video') {
+    return `<video src="${m.file_url}" controls></video>`;
+  }
+  return `<img src="${m.file_url}" loading="lazy">`;
+}
+
+async function submitCheckin(cameraId, totalFrames) {
+  const frames = parseInt(document.getElementById('ci-frames').value, 10);
+  const name = document.getElementById('ci-name').value.trim();
+  const note = document.getElementById('ci-note').value.trim();
+  const statusEl = document.getElementById('ci-status');
+
+  if (isNaN(frames) || frames < 0 || frames > totalFrames) {
+    statusEl.textContent = `Enter a number between 0 and ${totalFrames}.`;
+    statusEl.className = 'status-msg err';
+    return;
+  }
+
+  statusEl.textContent = 'submitting...';
+  statusEl.className = 'status-msg';
+
+  const { error } = await sb.from('checkins').insert({
+    camera_id: cameraId,
+    frames_remaining: frames,
+    note: note,
+    finder_name: name
+  });
+
+  if (error) {
+    statusEl.textContent = 'Something went wrong — try again.';
+    statusEl.className = 'status-msg err';
+    console.error(error);
+    return;
+  }
+
+  statusEl.textContent = 'Check-in saved. Thank you!';
+  statusEl.className = 'status-msg ok';
+  setTimeout(() => location.reload(), 900);
+}
+
+async function submitUpload(cameraId) {
+  const fileInput = document.getElementById('upload-file');
+  const statusEl = document.getElementById('upload-status');
+  const file = fileInput.files[0];
+
+  if (!file) {
+    statusEl.textContent = 'Choose a photo or video first.';
+    statusEl.className = 'status-msg err';
+    return;
+  }
+
+  statusEl.textContent = 'uploading...';
+  statusEl.className = 'status-msg';
+
+  const ext = file.name.split('.').pop();
+  const path = `${cameraId}/${Date.now()}.${ext}`;
+
+  const { error: uploadError } = await sb.storage.from('camera-media').upload(path, file);
+  if (uploadError) {
+    statusEl.textContent = 'Upload failed — try again.';
+    statusEl.className = 'status-msg err';
+    console.error(uploadError);
+    return;
+  }
+
+  const { data: urlData } = sb.storage.from('camera-media').getPublicUrl(path);
+  const mediaType = file.type.startsWith('video') ? 'video' : 'image';
+
+  const { error: insertError } = await sb.from('media').insert({
+    camera_id: cameraId,
+    file_url: urlData.publicUrl,
+    media_type: mediaType
+  });
+
+  if (insertError) {
+    statusEl.textContent = 'Saved file but couldn\'t record it — try again.';
+    statusEl.className = 'status-msg err';
+    console.error(insertError);
+    return;
+  }
+
+  statusEl.textContent = 'Uploaded. Thank you!';
+  statusEl.className = 'status-msg ok';
+  setTimeout(() => location.reload(), 900);
+}
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' +
+         d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>
