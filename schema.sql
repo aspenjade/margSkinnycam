@@ -67,8 +67,14 @@ create policy "public upload media bucket" on storage.objects
 -- Seed your 4 cameras (edit names/slugs now, or later from /admin.html)
 insert into cameras (slug, name, total_frames, location_label)
 values
-  ('camera-1', 'Camera One', 27, 'Los Angeles, CA'),
-  ('camera-2', 'Camera Two', 27, 'Los Angeles, CA'),
-  ('camera-3', 'Camera Three', 27, 'Los Angeles, CA'),
-  ('camera-4', 'Camera Four', 27, 'Los Angeles, CA')
+  ('camera-1', 'Margarita Skinny Cam', 27, 'Los Angeles, CA'),
+  ('camera-2', 'Margarita Spicy Cam', 27, 'Los Angeles, CA'),
+  ('camera-3', 'Margarita Strawberry Cam', 27, 'Los Angeles, CA'),
+  ('camera-4', 'Margarita Salty Cam', 27, 'Los Angeles, CA')
 on conflict (slug) do nothing;
+
+
+update cameras set name = 'Margarita Skinny Cam' where slug = 'camera-1';
+update cameras set name = 'Margarita Spicy Cam' where slug = 'camera-2';
+update cameras set name = 'Margarita Strawberry Cam' where slug = 'camera-3';
+update cameras set name = 'Margarita Salty Cam' where slug = 'camera-4';

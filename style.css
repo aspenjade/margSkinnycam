@@ -1,217 +1,300 @@
-@import url('https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
-
 :root {
-  --paper: #DCC9A3;
-  --paper-dark: #C9B384;
-  --ink: #201C16;
-  --ink-soft: #4a4238;
-  --red: #C1432B;
-  --teal: #2F6E6A;
-  --yellow: #E8B23D;
-  --font-tag: 'Permanent Marker', cursive;
-  --font-body: 'Special Elite', 'Courier New', monospace;
-  --font-ui: 'IBM Plex Mono', monospace;
+  --teal-1: #1E7F8C;
+  --teal-2: #2FA6B4;
+  --teal-deep: #12525C;
+  --pink: #FF4FA3;
+  --pink-soft: #FFD1EC;
+  --lavender: #E9D6F7;
+  --ink: #14181B;
+  --white: #FFFFFF;
+  --font-display: 'Trebuchet MS', 'Segoe UI', Verdana, sans-serif;
+  --font-ui: 'Trebuchet MS', 'Segoe UI', Verdana, sans-serif;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--paper);
-  background-image:
-    radial-gradient(circle at 20% 10%, rgba(0,0,0,0.03) 0, transparent 40%),
-    radial-gradient(circle at 80% 90%, rgba(0,0,0,0.03) 0, transparent 40%);
-  color: var(--ink);
-  font-family: var(--font-body);
   min-height: 100vh;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  background:
+    radial-gradient(circle at 15% 0%, rgba(255,255,255,0.18), transparent 55%),
+    linear-gradient(160deg, var(--teal-2) 0%, var(--teal-1) 45%, var(--teal-deep) 100%);
+  background-attachment: fixed;
+}
+
+/* Per-camera color themes — applied to <body> on each camera's detail page */
+body.theme-skinny {
+  --teal-1: #1E7F8C; --teal-2: #2FA6B4; --teal-deep: #12525C;
+  --pink: #FF4FA3; --pink-soft: #FFD1EC; --lavender: #E9D6F7;
+}
+body.theme-spicy {
+  --teal-1: #C1432B; --teal-2: #E86A2E; --teal-deep: #7A1F0E;
+  --pink: #FF6A1A; --pink-soft: #FFD9B8; --lavender: #FFE3C9;
+}
+body.theme-strawberry {
+  --teal-1: #C43A6B; --teal-2: #E85C93; --teal-deep: #7A1F45;
+  --pink: #FF2D78; --pink-soft: #FFD1E3; --lavender: #FCE0EC;
+}
+body.theme-salty {
+  --teal-1: #1B4F91; --teal-2: #2E7BC7; --teal-deep: #0D2E57;
+  --pink: #3E8EDE; --pink-soft: #CFE6FF; --lavender: #D6E8F7;
 }
 
 a { color: inherit; }
 
 .topbar {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  padding: 18px 24px;
-  border-bottom: 3px solid var(--ink);
+  padding: 16px 22px;
+  background: var(--teal-deep);
+  border-bottom: 4px solid var(--ink);
 }
 
 .brand {
-  font-family: var(--font-tag);
-  font-size: 28px;
-  color: var(--red);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--white);
   text-decoration: none;
-  transform: rotate(-1deg);
-  display: inline-block;
+  letter-spacing: 0.01em;
+}
+.brand img.logo-img {
+  height: 32px;
+  display: block;
 }
 
 .brand-sub {
   font-family: var(--font-ui);
+  font-weight: 600;
   font-size: 11px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--pink-soft);
 }
 
 #map {
   width: 100%;
-  height: calc(100vh - 70px);
-  filter: sepia(8%) saturate(85%);
+  height: 100vh;
 }
 
-/* Luggage-tag map markers */
+/* Luggage-tag map markers, restyled as pink pill tags */
 .tag-marker {
-  font-family: var(--font-tag);
-  background: var(--yellow);
-  border: 2px solid var(--ink);
-  border-radius: 3px;
-  padding: 3px 10px 4px;
-  font-size: 15px;
-  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  background: var(--lavender);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 14px 6px;
+  font-size: 13px;
   white-space: nowrap;
   box-shadow: 2px 3px 0 rgba(0,0,0,0.35);
-  transform: rotate(-3deg);
   position: relative;
 }
 .tag-marker::before {
   content: '';
   position: absolute;
-  left: -14px;
+  left: -12px;
   top: 50%;
-  width: 14px;
-  height: 1px;
-  border-top: 1px dashed var(--ink);
+  width: 12px;
+  height: 2px;
+  background: var(--ink);
 }
-.tag-marker.found-recent { background: #d9e8d8; }
+.tag-marker.found-recent { background: #CFF3D8; }
+
+.tag-marker-wrap {
+  position: relative;
+  display: inline-block;
+}
+.tag-marker-wrap::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 12px;
+  height: 2px;
+  background: var(--ink);
+}
+.tag-marker-img {
+  height: 40px;
+  display: block;
+  filter: drop-shadow(2px 3px 0 rgba(0,0,0,0.35));
+}
 
 .leaflet-popup-content-wrapper {
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 2px;
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
 }
-.leaflet-popup-tip { background: var(--paper); }
+.leaflet-popup-tip { background: var(--white); }
 
 /* Camera detail page */
 .wrap {
   max-width: 640px;
   margin: 0 auto;
-  padding: 28px 20px 80px;
+  padding: 48px 20px 90px;
 }
 
 .back-link {
   font-family: var(--font-ui);
+  font-weight: 600;
   font-size: 12px;
   text-decoration: none;
-  color: var(--ink-soft);
+  color: var(--pink-soft);
   display: inline-block;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
-.back-link:hover { color: var(--red); }
+.back-link:hover { color: var(--white); }
 
+.presents-line {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pink-soft);
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.you-got {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--white);
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+/* the pill badge, matching the reference brand */
+.title-pill-wrap { display: flex; justify-content: center; margin-bottom: 18px; }
+.title-pill {
+  display: inline-block;
+  padding: 0;
+}
 .camera-title {
-  font-family: var(--font-tag);
-  font-size: 40px;
-  color: var(--red);
-  margin: 0 0 4px;
-  transform: rotate(-0.5deg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.05;
+  color: var(--pink);
+  text-align: center;
+  margin: 0;
+}
+.camera-title img.badge-img {
+  display: block;
+  max-height: 260px;
+  max-width: 100%;
+  width: 100%;
+  height: auto;
 }
 
 .location-stamp {
-  display: inline-block;
+  display: block;
+  width: fit-content;
+  margin: 0 auto 22px;
   font-family: var(--font-ui);
+  font-weight: 700;
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  border: 2px solid var(--teal);
-  color: var(--teal);
-  padding: 3px 8px;
-  border-radius: 2px;
-  transform: rotate(-2deg);
-  margin-bottom: 20px;
+  background: var(--ink);
+  color: var(--white);
+  padding: 5px 12px;
+  border-radius: 999px;
 }
 
 .story {
-  font-size: 16px;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: 15px;
   line-height: 1.7;
-  color: var(--ink);
-  background: rgba(255,255,255,0.25);
-  border-left: 3px solid var(--ink);
-  padding: 14px 18px;
+  color: var(--white);
+  background: rgba(255,255,255,0.1);
+  border: 2px solid rgba(255,255,255,0.35);
+  border-radius: 14px;
+  padding: 16px 18px;
   margin-bottom: 26px;
   white-space: pre-wrap;
 }
 
-/* Frame counter dial - the signature element */
+/* Frame counter dial */
 .counter-block {
   display: flex;
   align-items: center;
   gap: 18px;
   margin-bottom: 30px;
+  background: rgba(0,0,0,0.15);
+  border-radius: 14px;
+  padding: 14px 16px;
 }
-.dial {
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
-  border: 4px solid var(--ink);
-  background: repeating-conic-gradient(var(--paper-dark) 0deg 6deg, var(--paper) 6deg 12deg);
+.counter-number {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
   flex-shrink: 0;
-  position: relative;
 }
-.dial-face {
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.counter-number .n {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 44px;
+  color: var(--pink);
+  line-height: 1;
+}
+.counter-number .lbl {
   font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--white);
 }
-.dial-face .n { font-size: 22px; font-weight: 600; line-height: 1; }
-.dial-face .lbl { font-size: 8px; letter-spacing: 0.1em; margin-top: 2px; }
 .counter-text {
   font-family: var(--font-ui);
+  font-weight: 600;
   font-size: 13px;
-  color: var(--ink-soft);
+  color: var(--white);
 }
-.counter-text b { color: var(--ink); }
+.counter-text b { color: var(--pink-soft); }
 
 section.panel {
-  border: 2px solid var(--ink);
-  background: rgba(255,255,255,0.3);
-  border-radius: 3px;
+  border: 3px solid var(--ink);
+  background: var(--white);
+  border-radius: 16px;
   padding: 20px;
   margin-bottom: 22px;
+  box-shadow: 4px 5px 0 rgba(0,0,0,0.3);
 }
 
 .panel h2 {
-  font-family: var(--font-tag);
-  font-size: 22px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 19px;
   margin: 0 0 14px;
-  color: var(--ink);
+  color: var(--teal-deep);
 }
 
 label {
   display: block;
   font-family: var(--font-ui);
+  font-weight: 700;
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+  color: var(--teal-deep);
   margin: 12px 0 5px;
 }
 
 input[type=text], input[type=number], textarea, input[type=password], input[type=file] {
   width: 100%;
-  padding: 9px 10px;
+  padding: 10px 12px;
   border: 2px solid var(--ink);
-  border-radius: 2px;
-  background: #fff8ea;
+  border-radius: 10px;
+  background: #FAF6FC;
   font-family: var(--font-ui);
   font-size: 14px;
   color: var(--ink);
@@ -220,55 +303,60 @@ textarea { resize: vertical; min-height: 70px; }
 
 button, .btn {
   font-family: var(--font-ui);
+  font-weight: 700;
   font-size: 13px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background: var(--red);
-  color: #fff8ea;
-  border: 2px solid var(--ink);
-  border-radius: 2px;
-  padding: 10px 18px;
+  letter-spacing: 0.04em;
+  background: var(--pink);
+  color: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 11px 22px;
   cursor: pointer;
   margin-top: 14px;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
 }
-button:hover { filter: brightness(1.08); }
-button:active { box-shadow: 0 0 0 var(--ink); transform: translate(2px,2px); }
-button.secondary { background: var(--teal); }
+button:hover { filter: brightness(1.06); }
+button:active { box-shadow: 0 0 0 var(--ink); transform: translate(3px,3px); }
+button.secondary { background: var(--teal-2); }
 button:disabled { opacity: 0.5; cursor: default; }
 
-.status-msg { font-family: var(--font-ui); font-size: 12px; margin-top: 8px; }
-.status-msg.ok { color: var(--teal); }
-.status-msg.err { color: var(--red); }
+.status-msg { font-family: var(--font-ui); font-weight: 600; font-size: 12px; margin-top: 8px; }
+.status-msg.ok { color: var(--teal-deep); }
+.status-msg.err { color: #C1432B; }
 
 .trail-item {
-  border-top: 1px dashed var(--ink-soft);
+  border-top: 2px dashed #e2d5ec;
   padding: 12px 0;
   font-size: 14px;
+  color: var(--ink);
 }
 .trail-item:first-child { border-top: none; }
 .trail-meta {
   font-family: var(--font-ui);
+  font-weight: 700;
   font-size: 11px;
-  color: var(--ink-soft);
+  color: var(--teal-deep);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   margin-bottom: 4px;
 }
 .trail-media { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .trail-media img, .trail-media video {
   width: 96px; height: 96px; object-fit: cover;
-  border: 2px solid var(--ink); border-radius: 2px;
+  border: 2px solid var(--ink); border-radius: 10px;
 }
 
 .qr-note {
   font-family: var(--font-ui);
+  font-weight: 600;
   font-size: 11px;
-  color: var(--ink-soft);
+  color: var(--pink-soft);
   margin-top: 30px;
   text-align: center;
 }
 
 @media (max-width: 480px) {
-  .camera-title { font-size: 32px; }
+  .camera-title { font-size: 26px; }
+  .title-pill { padding: 8px 22px 12px; }
 }

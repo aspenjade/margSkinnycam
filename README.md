@@ -1,4 +1,4 @@
-# Wandering Cameras
+# Aspen Jade's Traveling Cameras
 
 A tiny site for tracking 4 cameras released into LA: a public map, a
 per-camera check-in/upload page (what your QR codes point to), and a

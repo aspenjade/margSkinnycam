@@ -3,16 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Wandering Cameras — LA</title>
+<title>Aspen Jade's Traveling Cameras — LA</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-<div class="topbar">
-  <a href="index.html" class="brand">wandering cameras</a>
-  <span class="brand-sub">found a camera? scan its tag</span>
-</div>
 
 <div id="map-view">
   <div id="map"></div>
@@ -25,6 +20,24 @@
 <script src="config.js"></script>
 <script>
 const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+
+// Per-camera color themes, matched against the camera's name.
+// Add more keywords here any time you rename or add a camera.
+const CAMERA_THEMES = {
+  skinny:     { bodyClass: 'theme-skinny',     tagBg: '#E9D6F7', tagText: '#FF4FA3' }, // blue + pink (default)
+  spicy:      { bodyClass: 'theme-spicy',      tagBg: '#FFE3C9', tagText: '#C1432B' }, // red + orange
+  strawberry: { bodyClass: 'theme-strawberry', tagBg: '#FCE0EC', tagText: '#E0155F' }, // pink
+  salty:      { bodyClass: 'theme-salty',      tagBg: '#D6E8F7', tagText: '#1B4F91' }  // blue
+};
+const DEFAULT_THEME = CAMERA_THEMES.skinny;
+
+function getTheme(cameraName) {
+  const n = (cameraName || '').toLowerCase();
+  for (const key in CAMERA_THEMES) {
+    if (n.includes(key)) return CAMERA_THEMES[key];
+  }
+  return DEFAULT_THEME;
+}
 
 const params = new URLSearchParams(window.location.search);
 const camSlug = params.get('cam');
@@ -39,9 +52,10 @@ if (camSlug) {
 
 async function loadMapView() {
   const map = L.map('map').setView(window.MAP_CENTER, window.MAP_ZOOM);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 19
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    maxZoom: 19,
+    subdomains: 'abcd'
   }).addTo(map);
 
   const { data: cameras, error } = await sb.from('cameras').select('*');
@@ -49,13 +63,25 @@ async function loadMapView() {
 
   cameras.forEach(cam => {
     const recentlyUpdated = (Date.now() - new Date(cam.location_updated_at).getTime()) < 1000*60*60*36;
+    const theme = getTheme(cam.name);
+    const bg = recentlyUpdated ? '#CFF3D8' : theme.tagBg;
     const icon = L.divIcon({
       className: '',
-      html: `<div class="tag-marker ${recentlyUpdated ? 'found-recent' : ''}">${escapeHtml(cam.name)}</div>`,
+      html: `<div class="tag-marker-wrap"><img class="tag-marker-img" src="assets/map/${cam.slug}.png" alt="${escapeHtml(cam.name)}"></div>`,
       iconSize: null,
       iconAnchor: [0, 15]
     });
     const marker = L.marker([cam.lat, cam.lng], { icon }).addTo(map);
+
+    // fall back to a colored text pill if the image isn't there yet
+    const el = marker.getElement();
+    const imgEl = el ? el.querySelector('img.tag-marker-img') : null;
+    if (imgEl) {
+      imgEl.onerror = () => {
+        imgEl.parentElement.outerHTML = `<div class="tag-marker" style="background:${bg}; color:${theme.tagText};">${escapeHtml(cam.name)}</div>`;
+      };
+    }
+
     marker.on('click', () => { window.location.href = `index.html?cam=${cam.slug}`; });
     marker.bindPopup(`<b>${escapeHtml(cam.name)}</b><br>${escapeHtml(cam.location_label || '')}<br><a href="index.html?cam=${cam.slug}">view camera →</a>`);
   });
@@ -70,6 +96,9 @@ async function loadCameraView(slug) {
     view.innerHTML = `<a href="index.html" class="back-link">← back to map</a><p>Camera not found.</p>`;
     return;
   }
+
+  const theme = getTheme(cam.name);
+  document.body.classList.add(theme.bodyClass);
 
   const { data: checkins } = await sb
     .from('checkins')
@@ -88,18 +117,19 @@ async function loadCameraView(slug) {
 
   view.innerHTML = `
     <a href="index.html" class="back-link">← back to map</a>
-    <h1 class="camera-title">${escapeHtml(cam.name)}</h1>
+    <div class="you-got">omg you found Aspen Jade's traveling...</div>
+    <div class="title-pill-wrap"><div class="title-pill"><h1 class="camera-title"><img src="assets/cameras/${cam.slug}.png" class="badge-img" alt="${escapeHtml(cam.name)}" onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent: this.alt}))"></h1></div></div>
     <div class="location-stamp">last spotted: ${escapeHtml(cam.location_label || 'unknown')}</div>
 
     <div class="story">${escapeHtml(cam.story || 'This camera doesn\'t have a story yet — maybe you\'re about to help write it.')}</div>
 
     <div class="counter-block">
-      <div class="dial"><div class="dial-face">
-        <div class="n">${latestFramesRemaining}</div>
-        <div class="lbl">frames left</div>
-      </div></div>
+      <div class="counter-number">
+        <span class="n">${latestFramesRemaining}</span>
+        <span class="lbl">frames left</span>
+      </div>
       <div class="counter-text">
-        <b>${pctUsed}%</b> of the roll used<br>
+        <b>${pctUsed}%</b> of the film used<br>
         ${checkins ? checkins.length : 0} check-in${checkins && checkins.length===1?'':'s'} so far
       </div>
     </div>
@@ -124,11 +154,11 @@ async function loadCameraView(slug) {
     </section>
 
     <section class="panel">
-      <h2>Trail</h2>
+      <h2>Camera History Log :)</h2>
       <div id="trail">${renderTrail(checkins || [], media || [])}</div>
     </section>
 
-    <p class="qr-note">wandering cameras · los angeles</p>
+    <p class="qr-note">Aspen Jade's Traveling Cameras · los angeles</p>
   `;
 }
 
