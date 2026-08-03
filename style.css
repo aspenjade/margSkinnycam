@@ -80,6 +80,52 @@ a { color: inherit; }
   height: 100vh;
 }
 
+#map-view {
+  position: relative;
+}
+
+.map-logo {
+  position: absolute;
+  top: 16px;
+  left: 90px;
+  z-index: 1000;
+  max-height: 110px;
+  max-width: 50vw;
+  width: auto;
+  filter: drop-shadow(2px 3px 3px rgba(0,0,0,0.35));
+  pointer-events: none;
+}
+
+.map-socials {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 46vw;
+}
+.map-socials a {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 12px;
+  text-decoration: none;
+  background: var(--white);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 7px 14px;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+}
+.map-socials a:hover { background: var(--pink-soft, #FFD1EC); }
+
+@media (max-width: 480px) {
+  .map-logo { max-height: 70px; left: 70px; }
+  .map-socials a { font-size: 11px; padding: 6px 10px; }
+}
+
 /* Luggage-tag map markers, restyled as pink pill tags */
 .tag-marker {
   font-family: var(--font-display);
@@ -359,4 +405,25 @@ button:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 480px) {
   .camera-title { font-size: 26px; }
   .title-pill { padding: 8px 22px 12px; }
+}
+
+.camera-map-icon {
+  background: transparent;
+  border: none;
+  overflow: visible !important;
+}
+
+.tag-marker-wrap {
+  position: relative;
+  display: block;
+  width: 120px;
+  height: 50px;
+  overflow: visible;
+}
+
+.tag-marker-img {
+  display: block;
+  width: auto;
+  height: 40px;
+  max-width: none;
 }

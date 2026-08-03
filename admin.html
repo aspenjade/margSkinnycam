@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin — Aspen Jade's Traveling Cameras</title>
+<title>Admin — Wandering Cameras</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="style.css">
 <style>
@@ -19,7 +19,7 @@
 <body>
 
 <div class="topbar">
-  <span class="brand">Aspen Jade's Traveling Cameras · admin</span>
+  <span class="brand">wandering cameras · admin</span>
 </div>
 
 <div class="wrap">
@@ -98,7 +98,8 @@ async function loadAdmin() {
           </div>`).join('') : '<p style="font-family:var(--font-ui); font-size:12px; color:var(--ink-soft);">None yet.</p>'}
 
         <p style="font-family:var(--font-ui); font-size:11px; color:var(--ink-soft); margin-top:14px;">
-          QR code target: <code>index.html?cam=${cam.slug}</code>
+          QR code target: <code>checkin.html?cam=${cam.slug}</code><br>
+          Public view-only page: <code>index.html?cam=${cam.slug}</code>
         </p>
       </div>
     `;
