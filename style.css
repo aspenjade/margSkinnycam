@@ -87,10 +87,10 @@ a { color: inherit; }
 .map-logo {
   position: absolute;
   top: 16px;
-  left: 90px;
+  left: 16px;
   z-index: 1000;
-  max-height: 110px;
-  max-width: 50vw;
+  max-height: 64px;
+  max-width: 46vw;
   width: auto;
   filter: drop-shadow(2px 3px 3px rgba(0,0,0,0.35));
   pointer-events: none;
@@ -122,7 +122,7 @@ a { color: inherit; }
 .map-socials a:hover { background: var(--pink-soft, #FFD1EC); }
 
 @media (max-width: 480px) {
-  .map-logo { max-height: 70px; left: 70px; }
+  .map-logo { max-height: 44px; }
   .map-socials a { font-size: 11px; padding: 6px 10px; }
 }
 
@@ -405,25 +405,4 @@ button:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 480px) {
   .camera-title { font-size: 26px; }
   .title-pill { padding: 8px 22px 12px; }
-}
-
-.camera-map-icon {
-  background: transparent;
-  border: none;
-  overflow: visible !important;
-}
-
-.tag-marker-wrap {
-  position: relative;
-  display: block;
-  width: 120px;
-  height: 50px;
-  overflow: visible;
-}
-
-.tag-marker-img {
-  display: block;
-  width: auto;
-  height: 40px;
-  max-width: none;
 }

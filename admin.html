@@ -37,7 +37,26 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script>
-const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+console.log('Leaflet loaded:', typeof L !== 'undefined');
+console.log('Supabase loaded:', typeof supabase !== 'undefined');
+console.log('Supabase URL:', window.SUPABASE_URL);
+console.log('Map center:', window.MAP_CENTER);
+console.log('Map zoom:', window.MAP_ZOOM);
+
+let sb = null;
+
+if (
+  typeof supabase !== 'undefined' &&
+  window.SUPABASE_URL &&
+  window.SUPABASE_ANON_KEY
+) {
+  sb = supabase.createClient(
+    window.SUPABASE_URL,
+    window.SUPABASE_ANON_KEY
+  );
+} else {
+  console.error('Supabase configuration is missing.');
+}
 
 function tryLogin() {
   const pw = document.getElementById('pw-input').value;

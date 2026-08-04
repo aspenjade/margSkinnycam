@@ -11,3 +11,18 @@ window.ADMIN_PASSWORD = "chicken-noodle-soup";
 // Center point + zoom for the map on first load
 window.MAP_CENTER = [34.0522, -118.2437]; // Los Angeles
 window.MAP_ZOOM = 11;
+
+window.SOCIAL_LINKS = [
+  {
+    label: "instagram",
+    url: "https://instagram.com/aspenjade.vox"
+  },
+  {
+    label: "tiktok",
+    url: "https://tiktok.com/@aspenjademusic"
+  },
+  {
+    label: "listen :)",
+    url: "https://linktr.ee/aspenjadeofficial?utm_source=linktree_profile_share&ltsid=b4a78cf7-bddb-42be-bc16-8101c18e980c"
+  }
+];

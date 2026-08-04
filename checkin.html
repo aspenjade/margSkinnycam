@@ -14,7 +14,31 @@
 <script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
-const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+// const sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+
+
+console.log('Leaflet loaded:', typeof L !== 'undefined');
+console.log('Supabase loaded:', typeof supabase !== 'undefined');
+console.log('Supabase URL:', window.SUPABASE_URL);
+console.log('Map center:', window.MAP_CENTER);
+console.log('Map zoom:', window.MAP_ZOOM);
+
+let sb = null;
+
+if (
+  typeof supabase !== 'undefined' &&
+  window.SUPABASE_URL &&
+  window.SUPABASE_ANON_KEY
+) {
+  sb = supabase.createClient(
+    window.SUPABASE_URL,
+    window.SUPABASE_ANON_KEY
+  );
+} else {
+  console.error('Supabase configuration is missing.');
+}
+
+
 const MAX_FILES = 5;
 
 const params = new URLSearchParams(window.location.search);
